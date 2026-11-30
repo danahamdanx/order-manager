@@ -8,6 +8,8 @@ import { ProductImage } from '../components/ProductImage';
 import { useAuth } from '../auth/useAuth';
 import { useTrackView } from '../lib/useTrackView';
 import { Recommendations } from '../components/Recommendations';
+import { ReviewsSection } from '../components/ReviewsSection';
+import { Stars } from '../components/Stars';
 
 export default function ProductPage() {
   const { id } = useParams();
@@ -16,6 +18,7 @@ export default function ProductPage() {
   const [error, setError] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
+  const [version, setVersion] = useState(0);
 
   const { user } = useAuth();
   // بنسجل المشاهدة بس بعد ما يتحمل المنتج فعلًا، وللزبائن بس
@@ -31,7 +34,7 @@ export default function ProductPage() {
         setError(err.message);
       });
     return () => controller.abort();
-  }, [id]);
+  }, [id, version]);
 
   if (error) {
     return (
@@ -60,7 +63,14 @@ export default function ProductPage() {
           ) : (
             <span className="badge badge-cancelled">Out of stock</span>
           )}
-          <h1 className="page-title" style={{ marginTop: 8 }}>{product.name}</h1>
+          <h1 className="page-title" style={{ marginTop: 8 }}>{product.name}
+                      {(product.ratingCount ?? 0) > 0 && product.ratingAvg != null && (
+            <p className="rating">
+              <Stars value={product.ratingAvg} /> <span className="muted">{product.ratingAvg} ({product.ratingCount} reviews)</span>
+            </p>
+          )}
+          </h1>
+          
           <p className="price">{money(product.price)}</p>
           <p className="muted">{product.description}</p>
 
@@ -93,6 +103,7 @@ export default function ProductPage() {
           )}
         </div>
       </div>
+      <ReviewsSection productId={product.id} onChanged={() => setVersion((v) => v + 1)} />
       <Recommendations key={product.id} title="You might also like" productId={product.id} limit={4} />
     </>
   );

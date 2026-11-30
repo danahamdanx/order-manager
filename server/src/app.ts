@@ -6,7 +6,6 @@ import { pool, query, queryOne, withTransaction, STATUSES } from './db.js';
 import type { QueryResultRow } from 'pg';
 import type { PaymentStatus, Role, Status } from './db.js';
 import { isValidEmail, parseOrderItems, parsePaging, parseIdempotencyKey, parseProductInput, sniffImageType } from './validation.js';
-import { HttpError } from './errors.js';
 import { createMockGatewayRouter } from './gateway/mock.js';
 import { getPayment, paymentResponse, processGatewayEvent, startPayment } from './payments.js';
 import { evaluateDiscount, fromCents, normalizeCode, parseDiscountInput, parseDiscountUpdate, toCents } from './discounts.js';
@@ -19,7 +18,10 @@ import { salesReport } from './salesReport.js';
 import { insightsReport } from './insights.js';
 import { customersCsv, ordersCsv } from './exports.js';
 import type { CsvFile } from './exports.js';
-
+import { validatePassword } from './accountRules.js';
+import { HttpError, idOf } from './errors.js';
+import { accountRouter } from './routes/account.js';
+import { engagementRouter } from './routes/engagement.js';
 
 const SHIPPING = 5;
 
@@ -108,12 +110,6 @@ async function queryPage<T extends QueryResultRow>(
   return { items, total, page, pages };
 }
 
-// id غير صالح بيرجع 404 بدل ما يوصل لقاعدة البيانات ويعمل خطأ
-function idOf(value: unknown): number {
-  const n = typeof value === 'string' ? Number(value) : NaN;
-  if (!Number.isInteger(n) || n < 1 || n > 2147483647) throw new HttpError(404, 'Not found');
-  return n;
-}
 
 // الدور بيجي من السيرفر دايمًا، مش من الطلب
 async function createUser(body: any, role: Role): Promise<UserRow> {
@@ -121,7 +117,8 @@ async function createUser(body: any, role: Role): Promise<UserRow> {
   const errors: string[] = [];
   if (typeof name !== 'string' || !name.trim()) errors.push('name is required');
   if (!isValidEmail(email)) errors.push('email is invalid');
-  if (typeof password !== 'string' || password.length < 8) errors.push('password must be at least 8 characters');
+  const passwordProblem = validatePassword(password);
+  if (passwordProblem) errors.push(passwordProblem);
   if (phone !== undefined && typeof phone !== 'string') errors.push('phone must be a string');
   if (errors.length) throw new HttpError(400, 'Validation failed', errors);
 
@@ -924,6 +921,9 @@ app.patch('/api/discounts/:id', authenticate, authorizeRoles('admin'), async (re
   if (!updated) throw new HttpError(404, 'Discount code not found');
   res.json(await queryOne(`${DISCOUNT_SELECT} WHERE id = $1`, [id]));
 });
+
+app.use('/api', accountRouter);
+app.use('/api', engagementRouter);
 
 // ---------- Error handler ----------
 app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {

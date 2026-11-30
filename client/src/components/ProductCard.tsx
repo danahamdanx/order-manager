@@ -4,6 +4,8 @@ import { useCart } from '../cart/useCart';
 import { money } from '../lib/format';
 import type { Product } from '../types';
 import { ProductImage } from './ProductImage';
+import { Stars } from './Stars';
+import { WishlistButton } from './WishlistButton';
 
 interface Props {
   product: Product;
@@ -21,14 +23,21 @@ export function ProductCard({ product, reason }: Props) {
   }, [added]);
 
   const out = product.stock === 0;
+  const rated = (product.ratingCount ?? 0) > 0 && product.ratingAvg != null;
 
   return (
     <article className="card product">
+      <WishlistButton productId={product.id} name={product.name} />
       <Link to={`/shop/${product.id}`} className="product-link">
         <ProductImage product={product} />
         <h3>{product.name}</h3>
       </Link>
       <p className="muted">{product.category}</p>
+      {rated && (
+        <p className="rating">
+          <Stars value={product.ratingAvg!} /> <span className="muted small">{product.ratingAvg} ({product.ratingCount})</span>
+        </p>
+      )}
       {reason && (
         <p className="reason">
           <i className="ti ti-sparkles" aria-hidden="true" /> {reason}

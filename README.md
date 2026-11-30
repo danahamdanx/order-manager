@@ -21,6 +21,9 @@ A full-stack order management app. Customers sign up, browse products, place ord
 - Printable receipts for paid and refunded orders
 - Product view tracking for signed-in customers (one counted view per customer and product every 30 minutes), the first signal for recommendations
 - Personalized recommendations on the shop home, product pages and after checkou
+- Customer account: profile, password change and saved addresses (prefilled at checkout)
+- Ratings and reviews, only from customers who received the product (one per product), with average ratings on product cards
+- Wishlist with instant updates
 
   **Staff and admins**
 
@@ -170,46 +173,54 @@ The data is generated with a seeded random generator, so it is identical on ever
 
 ## API overview
 
-| Method | Endpoint                                                | Access                                                        |
-| ------ | ------------------------------------------------------- | ------------------------------------------------------------- |
-| POST   | /api/auth/register                                      | public (creates a customer)                                   |
-| POST   | /api/auth/login                                         | public                                                        |
-| GET    | /api/auth/me                                            | signed in                                                     |
-| POST   | /api/staff                                              | admin                                                         |
-| GET    | /api/products, /api/products/:id                        | public                                                        |
-| POST   | /api/orders                                             | customer                                                      |
-| GET    | /api/orders/mine                                        | customer                                                      |
-| POST   | /api/orders/:id/cancel                                  | customer (own pending orders)                                 |
-| GET    | /api/orders/:id                                         | owner, staff, admin                                           |
-| GET    | /api/orders                                             | staff, admin (filters: status, search)                        |
-| PATCH  | /api/orders/:id/status                                  | staff, admin                                                  |
-| DELETE | /api/orders/:id                                         | admin                                                         |
-| GET    | /api/customers, /api/customers/:id                      | staff, admin                                                  |
-| GET    | /api/stats                                              | staff, admin                                                  |
-| GET    | /api/admin/products                                     | staff, admin                                                  |
-| POST   | /api/products                                           | admin                                                         |
-| PATCH  | /api/products/:id                                       | admin                                                         |
-| DELETE | /api/products/:id                                       | admin (409 if the product is in orders)                       |
-| GET    | /api/categories                                         | public                                                        |
-| GET    | /api/products?category=&search=&sort=                   | public (sort: newest, price_asc, price_desc, name             |
-| GET    | /api/products/:id/image                                 | public                                                        |
-| PUT    | /api/products/:id/image                                 | admin (JPEG, PNG or WebP, max 1 MB)                           |
-| DELETE | /api/products/:id/image                                 | admin                                                         |
-| POST   | /api/payments                                           | customer (needs an Idempotency-Key header)                    |
-| GET    | /api/payments/:id                                       | owner, staff, admin                                           |
-| POST   | /api/webhooks/gateway                                   | the gateway (HMAC signature required)                         |
-| POST   | /mock-gateway/v1/confirm                                | the browser, with a client secret (simulated externalservice) |
-| POST   | /api/orders/quote                                       | customer (price preview with an optional discount code)       |
-| GET    | /api/admin/discounts                                    | staff, admin                                                  |
-| POST   | /api/discounts                                          | admin                                                         |
-| PATCH  | /api/discounts/:id                                      | admin (enable, disable, change expiry or limit)               |
-| POST   | /api/products/:id/view                                  | customer (counted once per 30 minutes per product)            |
-| GET    | /api/recommendations?limit=&productId=                  | public (personalized for signed-in customers)                 |
-| GET    | /api/analytics/sales?from=&to=&granularity=&tz=         | staff, admin                                                  |
-| GET    | /api/analytics/insights?from=&to=&tz=&limit=&threshold= | staff, admin                                                  |
-| GET    | /api/export/orders.csv?from=&to=&tz=&status=            | staff, admin                                                  |
-| GET    | /api/export/customers.csv?tz=                           | staff, admin                                                  |
-| GET    | /api/admin/products/:id                                 | staff, admin                                                  |
+| Method                   | Endpoint                                                | Access                                                        |
+| ------------------------ | ------------------------------------------------------- | ------------------------------------------------------------- |
+| POST                     | /api/auth/register                                      | public (creates a customer)                                   |
+| POST                     | /api/auth/login                                         | public                                                        |
+| GET                      | /api/auth/me                                            | signed in                                                     |
+| POST                     | /api/staff                                              | admin                                                         |
+| GET                      | /api/products, /api/products/:id                        | public                                                        |
+| POST                     | /api/orders                                             | customer                                                      |
+| GET                      | /api/orders/mine                                        | customer                                                      |
+| POST                     | /api/orders/:id/cancel                                  | customer (own pending orders)                                 |
+| GET                      | /api/orders/:id                                         | owner, staff, admin                                           |
+| GET                      | /api/orders                                             | staff, admin (filters: status, search)                        |
+| PATCH                    | /api/orders/:id/status                                  | staff, admin                                                  |
+| DELETE                   | /api/orders/:id                                         | admin                                                         |
+| GET                      | /api/customers, /api/customers/:id                      | staff, admin                                                  |
+| GET                      | /api/stats                                              | staff, admin                                                  |
+| GET                      | /api/admin/products                                     | staff, admin                                                  |
+| POST                     | /api/products                                           | admin                                                         |
+| PATCH                    | /api/products/:id                                       | admin                                                         |
+| DELETE                   | /api/products/:id                                       | admin (409 if the product is in orders)                       |
+| GET                      | /api/categories                                         | public                                                        |
+| GET                      | /api/products?category=&search=&sort=                   | public (sort: newest, price_asc, price_desc, name             |
+| GET                      | /api/products/:id/image                                 | public                                                        |
+| PUT                      | /api/products/:id/image                                 | admin (JPEG, PNG or WebP, max 1 MB)                           |
+| DELETE                   | /api/products/:id/image                                 | admin                                                         |
+| POST                     | /api/payments                                           | customer (needs an Idempotency-Key header)                    |
+| GET                      | /api/payments/:id                                       | owner, staff, admin                                           |
+| POST                     | /api/webhooks/gateway                                   | the gateway (HMAC signature required)                         |
+| POST                     | /mock-gateway/v1/confirm                                | the browser, with a client secret (simulated externalservice) |
+| POST                     | /api/orders/quote                                       | customer (price preview with an optional discount code)       |
+| GET                      | /api/admin/discounts                                    | staff, admin                                                  |
+| POST                     | /api/discounts                                          | admin                                                         |
+| PATCH                    | /api/discounts/:id                                      | admin (enable, disable, change expiry or limit)               |
+| POST                     | /api/products/:id/view                                  | customer (counted once per 30 minutes per product)            |
+| GET                      | /api/recommendations?limit=&productId=                  | public (personalized for signed-in customers)                 |
+| GET                      | /api/analytics/sales?from=&to=&granularity=&tz=         | staff, admin                                                  |
+| GET                      | /api/analytics/insights?from=&to=&tz=&limit=&threshold= | staff, admin                                                  |
+| GET                      | /api/export/orders.csv?from=&to=&tz=&status=            | staff, admin                                                  |
+| GET                      | /api/export/customers.csv?tz=                           | staff, admin                                                  |
+| GET                      | /api/admin/products/:id                                 | staff, admin                                                  |
+| GET, PATCH               | /api/profile                                            | signed in                                                     |
+| POST                     | /api/profile/password                                   | signed in (verifies the current password)                     |
+| GET, POST, PATCH, DELETE | /api/addresses                                          | customer                                                      |
+| GET                      | /api/products/:id/reviews                               | public                                                        |
+| GET                      | /api/products/:id/review-status                         | customer                                                      |
+| POST, PATCH, DELETE      | /api/products/:id/review                                | customer (POST only after delivery, one per product)          |
+| GET                      | /api/wishlist, /api/wishlist/ids                        | customer                                                      |
+| PUT, DELETE              | /api/wishlist/:productId                                | customer                                                      |
 
 List endpoints (`/api/orders`, `/api/customers`, `/api/products`, `/api/admin/products`) return `{ items, total, page, pages }` and accept `page` and `limit` (default 10, shop 12, max 50). Pages beyond the last one return the last page.
 
@@ -229,7 +240,11 @@ List endpoints (`/api/orders`, `/api/customers`, `/api/products`, `/api/admin/pr
 - **View tracking is deduplicated on the server.** One row per customer and product keeps the table small, and a single atomic `INSERT ... ON CONFLICT DO UPDATE ... WHERE` counts at most one view per 30-minute visit, even for concurrent requests. The client adds a 2-second delay and a per-tab memory only to save requests. Tracking failures never affect the page. Views belong to the customer and are deleted with the account or the product, and no endpoint exposes them to other users.
 - **Analytics definitions are explicit.** Revenue counts paid orders only (cancelled, refunded and unpaid orders are excluded); orders exclude cancelled ones; the average order value is revenue divided by paid orders; days follow the viewer's time zone. Empty days are returned as zeros so charts stay continuous, and every figure is compared with the previous period of the same length.
 - **CSV files are built to open correctly in spreadsheets:** UTF-8 with a BOM, CRLF line endings, RFC 4180 quoting, dates in the requester's time zone, and fixed two-decimal money. Text cells that start with `=`, `+`, `-`, `@` or a tab are prefixed with an apostrophe so a malicious customer name cannot run as a formula (CSV injection). Exports are capped at 50,000 rows, send `Cache-Control: no-store`, and are limited to staff and admins because they contain personal data.
-- **Top lists use the same rules as revenue:** only paid orders count, product revenue is the item price times quantity before order discounts and shipping, and low stock looks at current inventory regardless of the date range.
+- **Top lists use the same rules as revenue:** only paid orders count, product revenue is the item price times quantity before order discounts and shipping, and low
+  stock looks at current inventory regardless of the date range.
+- **Reviews are tied to delivery and limited to one per customer and product.** Eligibility is checked on the server from delivered orders, and the one-review rule is a database constraint, so concurrent requests cannot create duplicates. Reviewers appear as "First L." and emails are never returned. Comments are rendered as plain text.
+- **Passwords:** changing one requires the current password. New passwords are limited to 72 bytes, because bcrypt silently ignores anything longer.
+- **One default address per customer** is enforced by a partial unique index and a row lock.
 
 ## Project structure
 

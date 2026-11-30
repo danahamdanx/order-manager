@@ -12,6 +12,7 @@ export interface AuthState {
   loading: boolean;
   login: (email: string, password: string) => Promise<User>;
   register: (data: RegisterData) => Promise<User>;
+  updateUser: (user: User) => void;
   logout: () => void;
 }
 

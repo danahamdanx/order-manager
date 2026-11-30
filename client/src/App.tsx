@@ -16,6 +16,8 @@ import ProductsPage from './pages/admin/ProductsPage';
 import ReceiptPage from './pages/ReceiptPage';
 import DiscountsPage from './pages/admin/DiscountsPage';
 import { Suspense, lazy } from 'react';
+import AccountPage from './pages/AccountPage';
+import WishlistPage from './pages/WishlistPage';
 
 const AnalyticsPage = lazy(() => import('./pages/admin/AnalyticsPage'));
 
@@ -32,6 +34,10 @@ export default function App() {
         <Route path="/cart" element={<CartPage />} />
         <Route element={<RequireRole roles={['customer']} />}>
           <Route path="/my-orders" element={<MyOrdersPage />} />
+          <Route path="/wishlist" element={<WishlistPage />} />
+        </Route>
+        <Route element={<RequireRole roles={['customer', 'staff', 'admin']} />}>
+          <Route path="/account" element={<AccountPage />} />
         </Route>
       </Route>
 
