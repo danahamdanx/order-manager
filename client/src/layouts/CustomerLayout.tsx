@@ -19,6 +19,7 @@ export default function CustomerLayout() {
           <nav className="topnav" aria-label="Main">
             <NavLink to="/shop">Shop</NavLink>
             {user?.role === 'customer' && <NavLink to="/my-orders">My orders</NavLink>}
+            {user?.role === 'customer' && <NavLink to="/wishlist">Wishlist</NavLink>}
           </nav>
 
           <div className="topbar-right">
@@ -33,9 +34,9 @@ export default function CustomerLayout() {
                     Admin panel
                   </Link>
                 )}
-                <span className="user-chip">
+                <Link to="/account" className="user-chip" aria-label="My account">
                   <i className="ti ti-user" aria-hidden="true" /> {user.name.split(' ')[0]}
-                </span>
+                </Link>
                 <button
                   className="btn btn-ghost"
                   onClick={() => {

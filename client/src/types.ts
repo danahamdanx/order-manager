@@ -20,6 +20,8 @@ export interface Product {
   icon: string;
   color: string;
   imageVersion: number | null;
+  ratingAvg?: number | null;
+  ratingCount?: number;
   createdAt: string;
 }
 
@@ -228,4 +230,41 @@ export interface InsightsReport {
   topProducts: { byUnits: TopProduct[]; byRevenue: TopProduct[] };
   topCustomers: TopCustomer[];
   lowStock: { threshold: number; items: LowStockItem[] };
+}
+export interface Profile {
+  id: number;
+  name: string;
+  email: string;
+  phone: string | null;
+  role: Role;
+  createdAt: string;
+}
+
+export interface Address {
+  id: number;
+  label: string;
+  address: string;
+  isDefault: boolean;
+  createdAt: string;
+}
+
+export interface ReviewItem {
+  id: number;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  author: string;
+}
+
+export interface ReviewsPage {
+  items: ReviewItem[];
+  total: number;
+  page: number;
+  pages: number;
+  summary: { average: number | null; count: number; distribution: Record<string, number> };
+}
+
+export interface ReviewStatus {
+  eligible: boolean;
+  review: { id: number; rating: number; comment: string; createdAt: string } | null;
 }

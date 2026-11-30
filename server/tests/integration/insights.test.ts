@@ -281,7 +281,10 @@ describe('customers CSV', () => {
 
     const rows = parseCsv(res.text.replace(/^\uFEFF/, ''));
     expect(rows[0]).toEqual(['Customer ID', 'Name', 'Email', 'Phone', 'Joined', 'Orders', 'Paid orders', 'Total spent', 'Last order']);
-    expect(res.text).not.toMatch(/password|hash/i);
+    // تأكد إنه ما في أعمدة حساسة بالترويسة
+    expect(rows[0].join(',')).not.toMatch(/password|hash/i);
+   // وإن ما في قيمة تشبه hash لـ bcrypt مثلاً
+    expect(res.text).not.toMatch(/\$2[aby]\$\d{2}\$/);
 
     const byEmail = (e: string) => rows.find((r) => r[2] === e)!;
     expect(byEmail(email(1))).toMatchObject({ 1: 'Insights One', 5: '2', 6: '2', 7: '230.00' });

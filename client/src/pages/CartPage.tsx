@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth/useAuth';
@@ -12,7 +11,8 @@ import { money } from '../lib/format';
 import { STEP_LABELS, outcomeNotice } from '../lib/payments';
 import { usePayment } from '../lib/usePayment';
 import { useQuote } from '../lib/useQuote';
-import type { Order } from '../types';
+import { useEffect, useState } from 'react';
+import type { Address, Order } from '../types';
 
 export default function CartPage() {
   const { lines, subtotal, setQuantity, remove, clear } = useCart();
@@ -29,6 +29,27 @@ export default function CartPage() {
   const [placing, setPlacing] = useState(false);
 
   const isCustomer = user?.role === 'customer';
+    const [saved, setSaved] = useState<Address[]>([]);
+
+  // عناوين الزبون المحفوظة: بنعبّي العنوان الافتراضي لحالنا
+  useEffect(() => {
+    if (!isCustomer) return;
+    let active = true;
+    api
+      .get<Address[]>('/addresses')
+      .then((list) => {
+        if (!active) return;
+        setSaved(list);
+        const preferred = list.find((a) => a.isDefault);
+        if (preferred) setAddress((current) => current || preferred.address);
+      })
+      .catch(() => {
+        // اختياري
+      });
+    return () => {
+      active = false;
+    };
+  }, [isCustomer]);
   const { quote, error: quoteError, loading: quoting } = useQuote(lines, appliedCode, isCustomer && lines.length > 0);
 
   // لو السيرفر رد، بنعرض أرقامه. وإلا (زائر) بنعرض حساب تقريبي
@@ -188,6 +209,24 @@ export default function CartPage() {
             </div>
 
             <div className="field">
+                          {saved.length > 0 && (
+              <div className="field">
+                <label htmlFor="saved-address">Saved addresses</label>
+                <select
+                  id="saved-address"
+                  value=""
+                  onChange={(e) => {
+                    const chosen = saved.find((a) => String(a.id) === e.target.value);
+                    if (chosen) setAddress(chosen.address);
+                  }}
+                >
+                  <option value="">Choose a saved address</option>
+                  {saved.map((a) => (
+                    <option key={a.id} value={a.id}>{a.label}{a.isDefault ? ' (default)' : ''}</option>
+                  ))}
+                </select>
+              </div>
+            )}
               <label htmlFor="address">Delivery address</label>
               <input id="address" value={address} onChange={(e) => setAddress(e.target.value)} autoComplete="street-address" />
             </div>
